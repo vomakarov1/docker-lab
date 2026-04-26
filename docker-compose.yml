@@ -1,0 +1,80 @@
+services:
+  nginx:
+    build:
+      context: ./nginx
+      args:
+        - CONTAINER_UID=${CONTAINER_UID}
+        - CONTAINER_GID=${CONTAINER_GID}
+        - CONTAINER_USER=${CONTAINER_USER}
+        - CONTAINER_GROUP=${CONTAINER_GROUP}
+    container_name: ipr-nginx
+    user: "${CONTAINER_UID}:${CONTAINER_GID}"
+    ports:
+      - ${NGINX_PORT}:${APP_PORT}
+    volumes:
+      - ./ipr_docker.php:/var/www/html/docker/ipr_docker.php:ro
+    depends_on:
+      - php-fpm
+    networks:
+      local_network:
+        aliases:
+          - nginx
+
+  php-fpm:
+    build:
+      context: ./php
+      args:
+        - CONTAINER_UID=${CONTAINER_UID}
+        - CONTAINER_GID=${CONTAINER_GID}
+        - CONTAINER_USER=${CONTAINER_USER}
+        - CONTAINER_GROUP=${CONTAINER_GROUP}
+    environment:
+      - APP_HOST=${APP_HOST}
+      - APP_PORT=${APP_PORT}
+    container_name: ipr-php
+    user: "${CONTAINER_UID}:${CONTAINER_GID}"
+    extra_hosts:
+      - "ipr.lan:host-gateway"
+    volumes:
+      - ./ipr_docker.php:/var/www/html/docker/ipr_docker.php:ro
+      - ${HOST_MOUNT_PATH}:/mount/host:rw
+      - app_tmp:/mount/tmp:ro
+    networks:
+      local_network:
+        aliases:
+          - back.d
+
+  mysql:
+    image: mysql:8.4
+    volumes:
+      - mysql_data:/var/lib/mysql
+    ports:
+      - ${MYSQL_PORT}:3306
+    environment:
+      - MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD}
+      - MYSQL_DATABASE=${MYSQL_DB}
+      - MYSQL_USER=${MYSQL_USER}
+      - MYSQL_PASSWORD=${MYSQL_USER_PASSWORD}
+    container_name: ipr-mysql
+    networks:
+      local_network:
+        aliases:
+          - sql.d
+
+  redis:
+    image: redis:8.6-alpine
+    command: redis-server --port ${REDIS_PORT}
+    networks:
+      local_network:
+        aliases:
+          - redis.d
+
+volumes:
+  app_tmp:
+    name: app_tmp
+  mysql_data:
+
+networks:
+  local_network:
+    name: local_network
+    driver: bridge
