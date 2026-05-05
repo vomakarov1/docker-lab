@@ -6,8 +6,8 @@ ARG CONTAINER_GID
 ARG CONTAINER_USER
 ARG CONTAINER_GROUP
 
-RUN addgroup -g ${CONTAINER_GID} ${CONTAINER_GROUP}
-RUN adduser -D -u ${CONTAINER_UID} -G ${CONTAINER_GROUP} ${CONTAINER_USER}
+RUN addgroup -g ${CONTAINER_GID} ${CONTAINER_GROUP} || true
+RUN adduser -D -u ${CONTAINER_UID} -G ${CONTAINER_GROUP} ${CONTAINER_USER} || true
 
 RUN rm /etc/nginx/conf.d/default.conf
 COPY default.conf /etc/nginx/conf.d/default.conf
